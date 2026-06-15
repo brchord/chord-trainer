@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chord Banner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="banner" id="banner">Cmaj7</div>
+
+  <script>
+    (function () {
+      const roots = ['C','C#','Db','D','D#','Eb','E','F','F#','Gb','G','G#','Ab','A','A#','Bb','B'];
+      const qualities = ['', 'm'];
+      function random(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+      function generateChord(){
+        const root = random(roots);
+        const quality = random(qualities);
+        return { root, quality };
+      }
+      function formatChord(chord){
+        const root = chord.root.replace('#','♯').replace('b','♭');
+        return root + chord.quality;
+      }
+      const banner = document.getElementById('banner');
+
+      // controls container: countdown + pause button
+      const controls = document.createElement('div');
+      controls.className = 'controls';
+
+      const countdownEl = document.createElement('div');
+      countdownEl.id = 'countdown';
+      countdownEl.className = 'countdown';
+      controls.appendChild(countdownEl);
+
+      const pauseBtn = document.createElement('button');
+      pauseBtn.id = 'pauseBtn';
+      pauseBtn.className = 'pause-btn';
+      pauseBtn.type = 'button';
+      pauseBtn.textContent = 'Pause';
+      controls.appendChild(pauseBtn);
+
+      document.body.appendChild(controls);
+
+      const intervalMs = 20000; // 20 seconds
+      let timerId = null;
+      let nextChange = 0;
+      let remainingMs = intervalMs;
+      let isPaused = false;
+
+      function setChord(name){ banner.textContent = name; }
+
+      function clearTimer(){ if (timerId) { clearTimeout(timerId); timerId = null; } }
+      function startTimer(ms){
+        clearTimer();
+        nextChange = Date.now() + ms;
+        timerId = setTimeout(()=>{
+          setChord(formatChord(generateChord()));
+          startTimer(intervalMs);
+        }, ms);
+      }
+
+      function updateCountdown(){
+        if (isPaused) {
+          countdownEl.textContent = 'Paused';
+        } else {
+          const sec = Math.max(0, Math.ceil((nextChange - Date.now()) / 1000));
+          countdownEl.textContent = `Next: ${sec}s`;
+        }
+      }
+
+      let countdownInterval = null;
+
+      // initial
+      setChord(formatChord(generateChord()));
+      startTimer(intervalMs);
+      countdownInterval = setInterval(updateCountdown, 250);
+
+      // click to generate immediately and reset timer (if not paused)
+      banner.addEventListener('click', ()=> {
+        setChord(formatChord(generateChord()));
+        if (!isPaused) startTimer(intervalMs);
+      });
+
+      // pause / resume
+      pauseBtn.addEventListener('click', ()=>{
+        if (!isPaused) {
+          // pause
+          remainingMs = Math.max(0, nextChange - Date.now());
+          clearTimer();
+          isPaused = true;
+          pauseBtn.textContent = 'Resume';
+        } else {
+          // resume
+          isPaused = false;
+          pauseBtn.textContent = 'Pause';
+          startTimer(remainingMs > 0 ? remainingMs : intervalMs);
+        }
+        updateCountdown();
+      });
+
+      // spacebar to toggle pause/resume (ignore when typing in inputs)
+      document.addEventListener('keydown', (e) => {
+        const isSpace = e.code === 'Space' || e.key === ' ';
+        if (!isSpace) return;
+        const active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
+        e.preventDefault();
+        pauseBtn.click();
+      });
+
+      window.addEventListener('beforeunload', ()=> {
+        clearTimer();
+        clearInterval(countdownInterval);
+      });
+    })();
+  </script>
+</body>
+</html>
